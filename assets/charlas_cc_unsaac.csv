@@ -1,0 +1,6 @@
+id,titulo,ponente,area,fecha,hora_inicio,duracion_horas,aula,descripcion
+CH-001,Transfer Learning y Explainable AI (Grad-CAM) en Diagnóstico Médico,Dr. Carlos Mendoza Quispe,Inteligencia Artificial,2026-12-01,09:00,2,Paraninfo Universitario,Aplicación de redes neuronales convolucionales e interpretabilidad clínica.
+CH-002,Arquitecturas Limpias y Despliegue CI/CD en Aplicaciones Móviles,Mg. Sofía Huamán Condori,Ingeniería de Software,2026-12-01,11:00,2,Auditorio FIEEIM - Perayoc,Buenas prácticas de Clean Architecture, pruebas automatizadas y firma digital.
+CH-003,Auditoría de Seguridad Web y Estándares OWASP Top 10,Ing. Rodrigo Valdivia Pérez,Ciberseguridad,2026-12-02,15:00,3,Laboratorio de Redes - Perayoc,Evaluación de vulnerabilidades, gestión de sesiones y protección TLS.
+CH-004,Renderizado Basado en Física (PBR) y Shaders en Tiempo Real,MSc. Elena Ttito Mamani,Computación Gráfica,2026-12-03,10:00,2,Auditorio FIEEIM - Perayoc,Fundamentos matemáticos de iluminación global y pipelines gráficos modernos.
+CH-005,Ensamblaje Metagenómico de Lecturas Largas en Bioinformática,Dr. Javier Ccopa Salas,Ciencia de Datos,2026-12-04,16:00,2,Sala de Conferencias DAII,Algoritmos de reconstrucción genómica y control de calidad de secuencias.
