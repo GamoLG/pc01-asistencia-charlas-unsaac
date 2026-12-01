@@ -45,6 +45,9 @@ dependencies:
   http: ^1.6.0
   intl: ^0.20.3
   google_fonts: ^9.0.0
+  dio: ^5.11.1
+  flutter_secure_storage: ^11.2.0
+  flutter_dotenv: ^6.0.2
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +72,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/charlas_cc_unsaac.csv
+    - .env
 
   # To add assets to your application, add an assets section, like this:
   # assets:

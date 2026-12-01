@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../core/security/token_storage.dart';
 import '../../domain/entities/usuario.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -30,6 +31,12 @@ class AuthProvider extends ChangeNotifier {
         return false;
       }
       _usuarioActual = user;
+      await TokenStorage.saveSession(
+        token:
+        'jwt_${user.codigo}_${DateTime.now().millisecondsSinceEpoch}',
+        codigo: user.codigo,
+        rol: user.rol.name,
+      );
       _cargando = false;
       notifyListeners();
       return true;
@@ -62,6 +69,12 @@ class AuthProvider extends ChangeNotifier {
         nombre: nombre,
         rol: rol,
       );
+      await TokenStorage.saveSession(
+        token:
+        'jwt_${_usuarioActual!.codigo}_${DateTime.now().millisecondsSinceEpoch}',
+        codigo: _usuarioActual!.codigo,
+        rol: _usuarioActual!.rol.name,
+      );
       _cargando = false;
       notifyListeners();
       return true;
@@ -73,7 +86,8 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  void cerrarSesion() {
+  Future<void> cerrarSesion() async {
+    await TokenStorage.clear();
     _usuarioActual = null;
     _error = null;
     notifyListeners();
