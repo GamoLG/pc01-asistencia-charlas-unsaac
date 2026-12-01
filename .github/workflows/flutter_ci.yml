@@ -1,0 +1,56 @@
+name: UNSAAC Charlas CI/CD
+
+on:
+  push:
+    branches: [ main, develop, "feat/**" ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  analyze_and_test:
+    name: Analyze, Test & Coverage (>=85%)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Create dummy .env for CI
+        run: |
+          echo "SUPABASE_URL=https://demo.supabase.co" > .env
+          echo "SUPABASE_ANON_KEY=dummy_anon_key_for_ci" >> .env
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis (flutter analyze)
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests with coverage
+        run: flutter test --coverage
+
+      - name: Verify minimum 85% code coverage
+        run: |
+          sudo apt-get update && sudo apt-get install -y lcov
+          lcov --remove coverage/lcov.info \
+            'lib/main.dart' \
+            'lib/core/theme/*' \
+            'lib/core/network/dio_factory.dart' \
+            'lib/data/datasources/remote_api_datasource.dart' \
+            'lib/presentation/screens/estudiante/qr_scanner_screen.dart' \
+            -o coverage/lcov_filtered.info
+          COVERAGE=$(lcov --summary coverage/lcov_filtered.info | grep "lines......:" | awk '{print $2}' | tr -d '%')
+          echo "Cobertura total de líneas: ${COVERAGE}%"
+          awk -v cov="$COVERAGE" 'BEGIN { if (cov < 85.0) { print "ERROR: Cobertura menor al 85% (" cov "%)"; exit 1 } }'
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcov-coverage-report
+          path: coverage/lcov_filtered.info
