@@ -30,14 +30,29 @@ class CharlaRepositoryImpl implements CharlaRepository {
   }
 
   @override
-  Future<void> guardarCharla(Charla charla) {
-    return localDataSource.upsertCharlas([CharlaModel.fromEntity(charla)]);
+  Future<void> guardarCharla(Charla charla) async {
+    final modelo = CharlaModel.fromEntity(charla);
+    await localDataSource.upsertCharlas([modelo]);
+
+    if (await networkInfo.isConnected) {
+      try {
+        await remoteDataSource.subirCharlaNube(modelo);
+      } catch (_) {}
+    }
   }
 
   @override
   Future<int> importarDesdeCsvAsset() async {
     final desdeCsv = await csvDataSource.cargarDesdeAsset();
     await localDataSource.upsertCharlas(desdeCsv);
+
+    if (await networkInfo.isConnected) {
+      for (final charla in desdeCsv) {
+        try {
+          await remoteDataSource.subirCharlaNube(charla);
+        } catch (_) {}
+      }
+    }
     return desdeCsv.length;
   }
 
@@ -45,13 +60,23 @@ class CharlaRepositoryImpl implements CharlaRepository {
   Future<int> importarDesdeCsvTexto(String csvContenido) async {
     final desdeCsv = csvDataSource.parsearCsv(csvContenido);
     await localDataSource.upsertCharlas(desdeCsv);
+
+    if (await networkInfo.isConnected) {
+      for (final charla in desdeCsv) {
+        try {
+          await remoteDataSource.subirCharlaNube(charla);
+        } catch (_) {}
+      }
+    }
     return desdeCsv.length;
   }
 
   @override
   Future<int> sincronizarDesdeApiRemota() async {
     if (!await networkInfo.isConnected) return 0;
-    final remotas = await remoteDataSource.obtenerCharlasRemotas();
+    final remotas = await remoteDataSource.obtenerCharlasRemotas(
+      forzarRecarga: true,
+    );
     if (remotas.isNotEmpty) {
       await localDataSource.upsertCharlas(remotas);
     }

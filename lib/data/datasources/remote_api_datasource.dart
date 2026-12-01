@@ -1,31 +1,37 @@
-import 'package:dio/dio.dart';
+import 'dart:io';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/errors/api_exceptions.dart';
-import '../../core/network/dio_factory.dart';
 import '../models/asistencia_model.dart';
 import '../models/charla_model.dart';
 
+typedef JsonRecord = Map<String, dynamic>;
+
 class RemoteApiDataSource {
-  final Dio _dio;
+  SupabaseClient get _supabase => Supabase.instance.client;
+
   List<CharlaModel>? _cacheCharlas;
   DateTime? _ultimaConsultaCache;
-
-  RemoteApiDataSource({Dio? dio}) : _dio = dio ?? DioFactory.create();
 
   Future<bool> enviarAsistenciasSincronizadas(
       List<AsistenciaModel> pendientes,
       ) async {
     try {
-      final response = await _dio.post(
-        '/posts',
-        data: {
-          'fuente': 'UNSAAC_CC_FLUTTER',
-          'total': pendientes.length,
-          'registros': pendientes.map((e) => e.toMap()).toList(),
-        },
+      final payload = pendientes.map((a) {
+        final map = a.toMap();
+        map['sincronizado'] = true;
+        return map;
+      }).toList();
+
+      await _supabase.from('asistencias').upsert(payload);
+      return true;
+    } on PostgrestException catch (e) {
+      throw ServerException(
+        int.tryParse(e.code ?? '500') ?? 500,
+        'Error en Supabase PostgreSQL: ${e.message}',
       );
-      return response.statusCode == 200 || response.statusCode == 201;
-    } on DioException catch (e) {
-      if (e.error is ApiException) throw e.error as ApiException;
+    } on SocketException {
+      throw const NetworkException();
+    } catch (_) {
       throw const NetworkException();
     }
   }
@@ -33,7 +39,6 @@ class RemoteApiDataSource {
   Future<List<CharlaModel>> obtenerCharlasRemotas({
     bool forzarRecarga = false,
   }) async {
-    // Caché con expiración de 5 minutos (Guía 10)
     if (!forzarRecarga &&
         _cacheCharlas != null &&
         _ultimaConsultaCache != null &&
@@ -43,42 +48,60 @@ class RemoteApiDataSource {
     }
 
     try {
-      final response = await _dio.get('/posts', queryParameters: {'_limit': 2});
-      if (response.statusCode != 200) return [];
+      final response = await _supabase
+          .from('charlas')
+          .select()
+          .order('fecha', ascending: true);
 
-      final List<dynamic> data = response.data as List<dynamic>;
-      if (data.isEmpty) return [];
+      final lista = (response as List<dynamic>)
+          .map((item) => CharlaModel.fromMap(item as JsonRecord))
+          .toList();
 
-      _cacheCharlas = const [
-        CharlaModel(
-          id: 'CH-WEB-01',
-          titulo: 'Computación Cuántica y Algoritmos Post-Cuánticos',
-          ponente: 'Dr. Luis Fernando Huayllani',
-          area: 'Ciberseguridad',
-          fecha: '2026-12-05',
-          horaInicio: '10:00',
-          duracionHoras: 2,
-          aula: 'Paraninfo Universitario',
-          descripcion:
-          'Sincronizado vía Dio + Interceptores REST JSON: criptografía post-cuántica.',
-        ),
-        CharlaModel(
-          id: 'CH-WEB-02',
-          titulo: 'Agentes Autónomos y Modelos Multimodales (LLMs)',
-          ponente: 'Mg. Valeria Soto Arredondo',
-          area: 'Inteligencia Artificial',
-          fecha: '2026-12-06',
-          horaInicio: '14:30',
-          duracionHoras: 3,
-          aula: 'Auditorio FIEEIM - Perayoc',
-          descripcion:
-          'Sincronizado vía Dio + Interceptores REST JSON: arquitecturas RAG y agentes.',
-        ),
-      ];
+      _cacheCharlas = lista;
       _ultimaConsultaCache = DateTime.now();
-      return _cacheCharlas!;
-    } on DioException catch (e) {
-      if (e.error is ApiException) throw e.error as ApiException;
+      return lista;
+    } on PostgrestException catch (e) {
+      throw ServerException(
+        int.tryParse(e.code ?? '500') ?? 500,
+        'Error al consultar charlas en Supabase: ${e.message}',
+      );
+    } on SocketException {
+      throw const NetworkException();
+    } catch (_) {
+      throw const NetworkException();
+    }
+  }
+
+  Future<void> subirCharlaNube(CharlaModel charla) async {
+    try {
+      await _supabase.from('charlas').upsert(charla.toMap());
+      _cacheCharlas = null;
+    } on PostgrestException catch (e) {
+      throw ServerException(
+        int.tryParse(e.code ?? '500') ?? 500,
+        'Error al guardar charla en Supabase: ${e.message}',
+      );
+    } on SocketException {
+      throw const NetworkException();
+    }
+  }
+
+  Future<String> subirComprobanteNube({
+    required String filePath,
+    required String estudianteCodigo,
+    required String charlaId,
+  }) async {
+    try {
+      final file = File(filePath);
+      final ext = filePath.split('.').last;
+      final storagePath =
+          '$estudianteCodigo/${charlaId}_${DateTime.now().millisecondsSinceEpoch}.$ext';
+
+      await _supabase.storage.from('comprobantes').upload(storagePath, file);
+      return _supabase.storage.from('comprobantes').getPublicUrl(storagePath);
+    } on StorageException catch (e) {
+      throw ServerException(403, 'Error en Supabase Storage: ${e.message}');
+    } on SocketException {
       throw const NetworkException();
     }
   }

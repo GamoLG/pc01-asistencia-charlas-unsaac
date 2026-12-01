@@ -19,6 +19,21 @@ class AsistenciaRepositoryImpl implements AsistenciaRepository {
   @override
   Future<Asistencia> registrarAsistencia(Asistencia asistencia) async {
     final conectado = await networkInfo.isConnected;
+    var rutaComprobante = asistencia.comprobantePath;
+
+    if (conectado &&
+        rutaComprobante != null &&
+        rutaComprobante.isNotEmpty &&
+        !rutaComprobante.startsWith('http')) {
+      try {
+        rutaComprobante = await remoteDataSource.subirComprobanteNube(
+          filePath: rutaComprobante,
+          estudianteCodigo: asistencia.estudianteCodigo,
+          charlaId: asistencia.charlaId,
+        );
+      } catch (_) {}
+    }
+
     var modelo = AsistenciaModel(
       id: asistencia.id,
       charlaId: asistencia.charlaId,
@@ -29,7 +44,7 @@ class AsistenciaRepositoryImpl implements AsistenciaRepository {
       metodo: asistencia.metodo,
       estado: asistencia.estado,
       sincronizado: conectado,
-      comprobantePath: asistencia.comprobantePath,
+      comprobantePath: rutaComprobante,
       fechaRegistro: asistencia.fechaRegistro,
     );
 
@@ -86,8 +101,39 @@ class AsistenciaRepositoryImpl implements AsistenciaRepository {
     final pendientes = await localDataSource.obtenerPendientesSincronizacion();
     if (pendientes.isEmpty) return 0;
 
+    final listosParaNube = <AsistenciaModel>[];
+    for (final item in pendientes) {
+      var pathActual = item.comprobantePath;
+      if (pathActual != null &&
+          pathActual.isNotEmpty &&
+          !pathActual.startsWith('http')) {
+        try {
+          pathActual = await remoteDataSource.subirComprobanteNube(
+            filePath: pathActual,
+            estudianteCodigo: item.estudianteCodigo,
+            charlaId: item.charlaId,
+          );
+        } catch (_) {}
+      }
+      listosParaNube.add(
+        AsistenciaModel(
+          id: item.id,
+          charlaId: item.charlaId,
+          charlaTitulo: item.charlaTitulo,
+          horas: item.horas,
+          estudianteCodigo: item.estudianteCodigo,
+          estudianteNombre: item.estudianteNombre,
+          metodo: item.metodo,
+          estado: item.estado,
+          sincronizado: true,
+          comprobantePath: pathActual,
+          fechaRegistro: item.fechaRegistro,
+        ),
+      );
+    }
+
     final enviado =
-    await remoteDataSource.enviarAsistenciasSincronizadas(pendientes);
+    await remoteDataSource.enviarAsistenciasSincronizadas(listosParaNube);
     if (enviado) {
       await localDataSource
           .marcarComoSincronizadas(pendientes.map((e) => e.id).toList());
