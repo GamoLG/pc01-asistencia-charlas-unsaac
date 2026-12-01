@@ -34,6 +34,20 @@ class LocalDatabaseDataSource {
     return usuario;
   }
 
+  Future<void> upsertUsuarios(List<UsuarioModel> usuarios) async {
+    if (usuarios.isEmpty) return;
+    final db = await _dbProvider.database;
+    final batch = db.batch();
+    for (final u in usuarios) {
+      batch.insert(
+        'usuarios',
+        u.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
   Future<List<CharlaModel>> obtenerCharlas() async {
     final db = await _dbProvider.database;
     final res = await db.query('charlas', orderBy: 'fecha ASC, hora_inicio ASC');
@@ -60,6 +74,20 @@ class LocalDatabaseDataSource {
       asistencia.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+  }
+
+  Future<void> upsertAsistencias(List<AsistenciaModel> asistencias) async {
+    if (asistencias.isEmpty) return;
+    final db = await _dbProvider.database;
+    final batch = db.batch();
+    for (final a in asistencias) {
+      batch.insert(
+        'asistencias',
+        a.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<List<AsistenciaModel>> obtenerAsistenciasPorEstudiante(

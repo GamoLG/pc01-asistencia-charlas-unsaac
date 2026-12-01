@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
@@ -30,7 +31,11 @@ Future<void> main() async {
   final csvDataSource = CsvCharlasDataSource();
   final remoteDataSource = RemoteApiDataSource();
 
-  final authRepository = AuthRepositoryImpl(localDataSource: localDataSource);
+  final authRepository = AuthRepositoryImpl(
+    localDataSource: localDataSource,
+    remoteDataSource: remoteDataSource,
+    networkInfo: networkInfo,
+  );
   final charlaRepository = CharlaRepositoryImpl(
     localDataSource: localDataSource,
     csvDataSource: csvDataSource,
@@ -42,6 +47,13 @@ Future<void> main() async {
     remoteDataSource: remoteDataSource,
     networkInfo: networkInfo,
   );
+
+  // Precarga en segundo plano (sin bloquear el arranque) para uso 100% offline
+  unawaited(Future.wait([
+    authRepository.precargarUsuariosOffline(),
+    charlaRepository.sincronizarDesdeApiRemota(),
+    asistenciaRepository.sincronizarPendientesOffline(),
+  ]).catchError((_) => <int>[]));
 
   runApp(
     MultiProvider(

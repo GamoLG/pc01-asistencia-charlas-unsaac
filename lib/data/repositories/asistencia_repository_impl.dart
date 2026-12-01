@@ -91,54 +91,73 @@ class AsistenciaRepositoryImpl implements AsistenciaRepository {
   Future<void> actualizarEstado(
       String asistenciaId,
       EstadoAsistencia nuevoEstado,
-      ) {
-    return localDataSource.actualizarEstadoAsistencia(asistenciaId, nuevoEstado);
+      ) async {
+    await localDataSource.actualizarEstadoAsistencia(asistenciaId, nuevoEstado);
+
+    if (await networkInfo.isConnected) {
+      try {
+        final todas = await localDataSource.obtenerTodasAsistencias();
+        final actualizada = todas.where((a) => a.id == asistenciaId).toList();
+        if (actualizada.isNotEmpty) {
+          await remoteDataSource.enviarAsistenciasSincronizadas(actualizada);
+        }
+      } catch (_) {}
+    }
   }
 
   @override
   Future<int> sincronizarPendientesOffline() async {
     if (!await networkInfo.isConnected) return 0;
+
     final pendientes = await localDataSource.obtenerPendientesSincronizacion();
-    if (pendientes.isEmpty) return 0;
+    int subidas = 0;
 
-    final listosParaNube = <AsistenciaModel>[];
-    for (final item in pendientes) {
-      var pathActual = item.comprobantePath;
-      if (pathActual != null &&
-          pathActual.isNotEmpty &&
-          !pathActual.startsWith('http')) {
-        try {
-          pathActual = await remoteDataSource.subirComprobanteNube(
-            filePath: pathActual,
-            estudianteCodigo: item.estudianteCodigo,
+    if (pendientes.isNotEmpty) {
+      final listosParaNube = <AsistenciaModel>[];
+      for (final item in pendientes) {
+        var pathActual = item.comprobantePath;
+        if (pathActual != null &&
+            pathActual.isNotEmpty &&
+            !pathActual.startsWith('http')) {
+          try {
+            pathActual = await remoteDataSource.subirComprobanteNube(
+              filePath: pathActual,
+              estudianteCodigo: item.estudianteCodigo,
+              charlaId: item.charlaId,
+            );
+          } catch (_) {}
+        }
+        listosParaNube.add(
+          AsistenciaModel(
+            id: item.id,
             charlaId: item.charlaId,
-          );
-        } catch (_) {}
+            charlaTitulo: item.charlaTitulo,
+            horas: item.horas,
+            estudianteCodigo: item.estudianteCodigo,
+            estudianteNombre: item.estudianteNombre,
+            metodo: item.metodo,
+            estado: item.estado,
+            sincronizado: true,
+            comprobantePath: pathActual,
+            fechaRegistro: item.fechaRegistro,
+          ),
+        );
       }
-      listosParaNube.add(
-        AsistenciaModel(
-          id: item.id,
-          charlaId: item.charlaId,
-          charlaTitulo: item.charlaTitulo,
-          horas: item.horas,
-          estudianteCodigo: item.estudianteCodigo,
-          estudianteNombre: item.estudianteNombre,
-          metodo: item.metodo,
-          estado: item.estado,
-          sincronizado: true,
-          comprobantePath: pathActual,
-          fechaRegistro: item.fechaRegistro,
-        ),
-      );
+
+      final enviado =
+      await remoteDataSource.enviarAsistenciasSincronizadas(listosParaNube);
+      if (enviado) {
+        await localDataSource
+            .marcarComoSincronizadas(pendientes.map((e) => e.id).toList());
+        subidas = pendientes.length;
+      }
     }
 
-    final enviado =
-    await remoteDataSource.enviarAsistenciasSincronizadas(listosParaNube);
-    if (enviado) {
-      await localDataSource
-          .marcarComoSincronizadas(pendientes.map((e) => e.id).toList());
-      return pendientes.length;
-    }
-    return 0;
+    try {
+      final remotas = await remoteDataSource.obtenerAsistenciasRemotas();
+      await localDataSource.upsertAsistencias(remotas);
+    } catch (_) {}
+
+    return subidas;
   }
 }

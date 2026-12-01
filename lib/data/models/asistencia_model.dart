@@ -32,20 +32,23 @@ class AsistenciaModel extends Asistencia {
   }
 
   factory AsistenciaModel.fromMap(Map<String, dynamic> map) {
+    final rawSync = map['sincronizado'];
+    final esSincronizado = rawSync == true || rawSync == 1;
+
     return AsistenciaModel(
-      id: map['id'] as String,
-      charlaId: map['charla_id'] as String,
-      charlaTitulo: map['charla_titulo'] as String,
-      horas: map['horas'] as int,
-      estudianteCodigo: map['estudiante_codigo'] as String,
-      estudianteNombre: map['estudiante_nombre'] as String,
-      metodo: (map['metodo'] as String) == 'qr'
+      id: map['id'].toString(),
+      charlaId: map['charla_id'].toString(),
+      charlaTitulo: map['charla_titulo'].toString(),
+      horas: (map['horas'] as num).toInt(),
+      estudianteCodigo: map['estudiante_codigo'].toString(),
+      estudianteNombre: map['estudiante_nombre'].toString(),
+      metodo: map['metodo'].toString() == 'qr'
           ? MetodoAsistencia.qr
           : MetodoAsistencia.comprobante,
-      estado: _parseEstado(map['estado'] as String),
-      sincronizado: (map['sincronizado'] as int) == 1,
-      comprobantePath: map['comprobante_path'] as String?,
-      fechaRegistro: DateTime.parse(map['fecha_registro'] as String),
+      estado: _parseEstado(map['estado'].toString()),
+      sincronizado: esSincronizado,
+      comprobantePath: map['comprobante_path']?.toString(),
+      fechaRegistro: DateTime.parse(map['fecha_registro'].toString()),
     );
   }
 
@@ -66,10 +69,12 @@ class AsistenciaModel extends Asistencia {
   }
 
   static EstadoAsistencia _parseEstado(String raw) {
-    switch (raw) {
+    switch (raw.toLowerCase()) {
       case 'validado':
+      case 'validada':
         return EstadoAsistencia.validado;
       case 'rechazado':
+      case 'rechazada':
         return EstadoAsistencia.rechazado;
       default:
         return EstadoAsistencia.pendiente;

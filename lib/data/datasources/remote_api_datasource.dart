@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/errors/api_exceptions.dart';
 import '../models/asistencia_model.dart';
@@ -11,6 +12,54 @@ class RemoteApiDataSource {
 
   List<CharlaModel>? _cacheCharlas;
   DateTime? _ultimaConsultaCache;
+
+  /// Busca un estudiante o docente en la tabla 'usuarios'
+  Future<JsonRecord?> buscarUsuarioRemoto(String codigo) async {
+    try {
+      final res = await _supabase
+          .from('usuarios')
+          .select()
+          .eq('codigo', codigo.trim().toUpperCase())
+          .maybeSingle();
+      debugPrint('SUPABASE USUARIO ($codigo): $res');
+      return res;
+    } catch (e) {
+      debugPrint('ERROR SUPABASE USUARIO ($codigo): $e');
+      return null;
+    }
+  }
+
+  /// Descarga los 90 usuarios de la Escuela Profesional para caché offline
+  Future<List<JsonRecord>> obtenerTodosUsuariosRemotos() async {
+    try {
+      final response = await _supabase.from('usuarios').select();
+      return (response as List<dynamic>).cast<JsonRecord>();
+    } catch (e) {
+      debugPrint('ERROR SUPABASE TODOS USUARIOS: $e');
+      return [];
+    }
+  }
+
+  /// Descarga las ~250 asistencias desde Supabase para sincronizar con SQLite
+  Future<List<AsistenciaModel>> obtenerAsistenciasRemotas() async {
+    try {
+      final response = await _supabase
+          .from('asistencias')
+          .select()
+          .order('fecha_registro', ascending: false);
+
+      return (response as List<dynamic>)
+          .map((item) => AsistenciaModel.fromMap(item as JsonRecord))
+          .toList();
+    } on PostgrestException catch (e) {
+      throw ServerException(
+        int.tryParse(e.code ?? '500') ?? 500,
+        'Error al descargar asistencias: ${e.message}',
+      );
+    } on SocketException {
+      throw const NetworkException();
+    }
+  }
 
   Future<bool> enviarAsistenciasSincronizadas(
       List<AsistenciaModel> pendientes,
