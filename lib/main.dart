@@ -16,8 +16,11 @@ import 'presentation/providers/asistencia_provider.dart';
 import 'presentation/providers/auth_provider.dart';
 import 'presentation/providers/charla_provider.dart';
 import 'presentation/screens/auth/login_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
 

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "445279152140",
+    "project_id": "unsaac-asistencia-charlas",
+    "storage_bucket": "unsaac-asistencia-charlas.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:445279152140:android:433e571cc7334fdf20e629",
+        "android_client_info": {
+          "package_name": "io.github.gamolg.pc01_asistencia_charlas"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "445279152140-66r97gu4gsqhtk80u5g3gelb3vqof9tb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "io.github.gamolg.pc01_asistencia_charlas",
+            "certificate_hash": "2328be8f9d1db81179e1c077227c3a86a3fcc3ef"
+          }
+        },
+        {
+          "client_id": "445279152140-sp9u2ron49ivl55uio87och56kpq5gea.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCz23nXLQDyisfq71_hYuT3REGeMGpEdKc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "445279152140-sp9u2ron49ivl55uio87och56kpq5gea.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
