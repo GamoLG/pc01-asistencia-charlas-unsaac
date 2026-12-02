@@ -10,6 +10,7 @@ import '../../providers/charla_provider.dart';
 import '../../widgets/charla_card.dart';
 import '../../widgets/offline_status_banner.dart';
 import '../auth/login_screen.dart';
+import '../shared/perfil_screen.dart';
 import 'charla_form_screen.dart';
 import 'charla_qr_screen.dart';
 import 'reporte_asistencia_screen.dart';
@@ -87,6 +88,16 @@ class DocenteHomeScreen extends StatelessWidget {
             tooltip: 'Importar CSV masivo',
             icon: const Icon(Icons.upload_file_rounded),
             onPressed: () => _importarArchivoCsv(context),
+          ),
+          IconButton(
+            tooltip: 'Mi Perfil',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PerfilScreen()),
+              );
+            },
           ),
           IconButton(
             tooltip: 'Cerrar sesión',

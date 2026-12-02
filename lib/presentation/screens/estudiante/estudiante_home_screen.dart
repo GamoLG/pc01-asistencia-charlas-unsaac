@@ -8,6 +8,7 @@ import '../../providers/charla_provider.dart';
 import '../../widgets/charla_card.dart';
 import '../../widgets/offline_status_banner.dart';
 import '../auth/login_screen.dart';
+import '../shared/perfil_screen.dart';
 import 'contingencia_upload_screen.dart';
 import 'historial_screen.dart';
 import 'qr_scanner_screen.dart';
@@ -41,6 +42,16 @@ class EstudianteHomeScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const HistorialScreen()),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'Mi Perfil',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PerfilScreen()),
               );
             },
           ),
